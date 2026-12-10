@@ -14,9 +14,10 @@ export default class CustomEventSource {
         _.url = config.url;
         _.withCredentials = config.withCredentials||false;
         _.readyState = CustomEventSource.CONNECTING;
-        _.onopen = function(){};
-        _.onmessage = function(){};
-        _.onerror = function(){};
+        // 保留config中传入的回调，缺省为空函数
+        _.onopen = config.onopen || function(){};
+        _.onmessage = config.onmessage || function(){};
+        _.onerror = config.onerror || function(){};
         _.#controller = config.controller;
         _.#createRequest = createRequest;
         _.#config = config;
@@ -34,6 +35,9 @@ export default class CustomEventSource {
                 _.#config.headers['Last-Event-ID'] = _.#lastEventId;
             }
             const data = await _.#createRequest();
+            if(_.readyState === CustomEventSource.CLOSED){
+                return;
+            }
             _.dispatchEvent({type:'open'});
             await _.#parseEventStream(data);
         }catch(error){
@@ -58,24 +62,30 @@ export default class CustomEventSource {
     }
     // 解析SSE流数据
     async #parseEventStream(body) {
+        const _ = this;
+        if(!body || typeof body.getReader !== 'function'){
+            _.dispatchEvent({type:'error',error:new Error('no event stream')});
+            _.#scheduleReconnect();
+            return;
+        }
         const reader = body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
-        const _ = this;
+        _.readyState = CustomEventSource.OPEN;
         try {
             while (true) {
-                this.readyState = CustomEventSource.OPEN;
                 const { done, value } = await reader.read();
-                if (done) {
-                    this.readyState = CustomEventSource.CONNECTING;
-                    _.dispatchEvent({type:'error',msg:''});
+                if(_.readyState === CustomEventSource.CLOSED){
                     break;
                 }
-                if (this.readyState === CustomEventSource.CLOSED){
+                if (done) {
+                    _.readyState = CustomEventSource.CONNECTING;
+                    _.dispatchEvent({type:'error',error:new Error('stream closed')});
                     break;
                 }
                 const chunk = decoder.decode(value, { stream: true });
-                buffer += chunk;
+                // 统一换行符，兼容 CRLF 格式的事件流
+                buffer += chunk.replace(/\r\n?/g, '\n');
                 // 按空行分割事件（EventStream 格式）
                 const events = buffer.split('\n\n');
                 buffer = events.pop() || '';  // 保留最后一个不完整的事件
@@ -159,7 +169,6 @@ export default class CustomEventSource {
         if(this.readyState === CustomEventSource.CLOSED){
             return;
         }
-        this.readyState = CustomEventSource.CLOSED;
         if(this.#timer){
             clearTimeout(this.#timer);
             this.#timer = null;
@@ -167,6 +176,8 @@ export default class CustomEventSource {
         if(this.#controller){
             this.#controller.abort();
         }
+        // 先派发事件再置为CLOSED，否则dispatchEvent的守卫会拦截监听器回调
         this.dispatchEvent({ type: 'error', error: new Error('Connection closed') });
+        this.readyState = CustomEventSource.CLOSED;
     }
 }

@@ -33,7 +33,9 @@ export default async function(config){
         params.body = transformRequest(config.data, params.headers, config.dataFormatter);
     }
     // 超时处理
+    let timedOut = false;
     const hander = setTimeout(function() {
+        timedOut = true;
         config.onTimeout();
         controller.abort();
     }, config.timeout);
@@ -43,6 +45,9 @@ export default async function(config){
         response = await fetch(url, params);
     }catch(error){
         clearTimeout(hander);
+        if(timedOut){
+            throw new Error('timeout');
+        }
         throw error;
     }
     clearTimeout(hander);

@@ -12,7 +12,7 @@ function shouldRetry(error){
     if(!error){
         return false;
     }
-    if(error.status){
+    if(typeof error.status === 'number'){
         return error.status >= 500 || error.status === 0;
     }
     return true;
@@ -39,9 +39,15 @@ class Ajax {
         }else{
             Object.assign(config,this.defaults,requestConfig);
         }
+        if(!config.url){
+            throw new Error('url is required');
+        }
         if(!/^https?:\/\//i.test(config.url) && config.url.indexOf('//') !== 0){
             config.url = config.baseURL + config.url;
+            config.baseURL = '';   // url已拼接完成，避免重试/重连时二次拼接
         }
+        // 浅拷贝请求头，避免适配器写入Content-Type时污染defaults
+        config.headers = Object.assign({},config.headers);
         config.method = config.method.toUpperCase();
         config.responseType = config.responseType.toLowerCase();
         // 请求拦截器队列处理
@@ -63,9 +69,8 @@ class Ajax {
             function(error){
                 if(config&&config.retryCount>0&&shouldRetry(error)){
                     config.retryCount--;
-                    const retried = (config._retryIndex||0)+1;
-                    config._retryIndex = retried;
-                    const delay = Math.min(config.retryDelay*Math.pow(2,retried-1),8000);   // 指数退避
+                    const delay = config.retryDelay||0;
+                    config.retryDelay = Math.min(delay*2,8000);   // 指数退避
                     return new Promise(function(resolve){
                         setTimeout(function(){
                             resolve(_.request(config));
@@ -94,22 +99,24 @@ class Ajax {
             responseType:'jsonp'
         });
     }
-    createEventSource(url,requestConfig){
+    createEventSource(url,data,config){
         const _ = this;
         const controller = new AbortController();
-        const config = Object.assign({},_.defaults,requestConfig,{
+        const eventConfig = Object.assign({},_.defaults,config,{
             url,
+            data:data||{},
             method:'GET',
-            headers: {
-                'Accept': 'text/event-stream'
-            },
             responseType:'stream',
             signal:controller.signal
         });
+        // 合并请求头而非整体覆盖，保留用户自定义头
+        eventConfig.headers = Object.assign({},_.defaults.headers,config&&config.headers,{
+            'Accept': 'text/event-stream'
+        });
         return new CustomEventSource(function(){
-            return _.request(config);
+            return _.request(eventConfig);
         },{
-            ...config,
+            ...eventConfig,
             controller
         });
     }

@@ -1,5 +1,7 @@
+import globalThis from '../runtime/globalThis.js';
+
 export default {
-    baseURL:location.origin,                    // 基础域
+    baseURL:(globalThis.location?globalThis.location.origin:''),   // 基础域
     method:'GET',                               // 请求方法
     url:'',                                     // 请求地址
     data:{},                                    // 请求参数
@@ -9,7 +11,7 @@ export default {
     cache:false,                                // 是否使用缓存
     timeout:5000,                               // 超时时间
     jsonp:'callback',                           // jsonp回调函数引用
-    jsonpCallback: 'jsonp_' + Date.now(),       // jsonp回调函数名称
+    jsonpCallback:null,                         // jsonp回调函数名称，缺省时按请求自动生成
     responseType:'json',                        // 响应数据格式
     dataFormatter:null,                         // 数据格式化处理
     retryCount:3,                               // 重试次数

@@ -1,5 +1,5 @@
-import { isFormData, isObject, isArrayBufferView, isURLSearchParams, isXML, isString} from '../utils/type.js';
-import { toQueryString, toBracketsQueryString, toXML } from '../utils/formatter.js';
+import { isFormData, isObject, isArrayBufferView, isURLSearchParams, isXML} from '../utils/type.js';
+import { toQueryString, toBracketsQueryString } from '../utils/formatter.js';
 
 export default function(data, headers, dataFormatter){
     if(!headers['Content-Type']){
@@ -30,8 +30,8 @@ export default function(data, headers, dataFormatter){
         return JSON.stringify(data);
     }else if(headers['Content-Type'].includes('application/x-www-form-urlencoded')&&isObject(data)){
         return toQueryString(data);
-    }else if(headers['Content-Type'].includes('application/xml')&&isString(data)){
-        return toXML(data);
+    }else if(headers['Content-Type'].includes('application/xml')){
+        return data;
     }
     return data;
 }

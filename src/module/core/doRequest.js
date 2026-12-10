@@ -11,6 +11,9 @@ export default async function(config){
     }else if(typeof fetch != 'undefined'){
         result = await fetch_adapter(config);
     }else if(typeof XMLHttpRequest != 'undefined'){
+        if(config.responseType=='stream'){
+            throw new Error('stream response requires fetch');
+        }
         result = await XMLHttpRequest_adapter(config);
     }else{
         throw new Error('no available adapter');

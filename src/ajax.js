@@ -8,7 +8,7 @@ function createInstance(defaultConfig = {}) {
     allOwnKeysAssign(instance, Ajax.prototype, context);
 
     instance.create = function(instanceConfig) {
-        return createInstance(Object.assign(defaultConfig, instanceConfig));
+        return createInstance(Object.assign({},defaultConfig,instanceConfig));
     };
     return instance;
 }

@@ -49,6 +49,7 @@ export default async function(config){
         // 状态处理
         xhr.addEventListener('loadend',() => {
             if(!requestDone){
+                hander && clearTimeout(hander);
                 if(xhr.status>=200 && xhr.status<300||xhr.status == 304) {
                     let data = config.responseType == "xml" ? xhr.responseXML : (xhr.responseType ? xhr.response : xhr.responseText);
                     if (config.responseType == "json") {
@@ -69,7 +70,6 @@ export default async function(config){
                     error.status = xhr.status;
                     reject(error);
                 }
-                hander && clearTimeout(hander);
             }
         });
     });
