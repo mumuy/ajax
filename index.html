@@ -239,14 +239,39 @@
                                                     <td>是否设置缓存</td>
                                                 </tr>
                                                 <tr>
+                                                    <td>cacheTime</td>
+                                                    <td>0</td>
+                                                    <td>数据内存缓存时长(ms)，期间相同请求（方法+地址+参数）只发起1次，进行中的调用共享同一请求、回调分别执行；0为无缓存</td>
+                                                </tr>
+                                                <tr>
                                                     <td>responseType</td>
                                                     <td>'json'</td>
                                                     <td>响应数据类型</td>
                                                 </tr>
                                                 <tr>
+                                                    <td>withResponse</td>
+                                                    <td>false</td>
+                                                    <td>true 时返回完整响应对象 {data,status,statusText,headers,config}；失败时错误对象同样携带 response（status/statusText/headers）；JSONP 无响应元信息，不适用</td>
+                                                </tr>
+                                                <tr>
                                                     <td>timeout</td>
                                                     <td>5000</td>
                                                     <td>请求超时时间</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>signal</td>
+                                                    <td>null</td>
+                                                    <td>AbortController 的 AbortSignal，取消进行中的请求（fetch/XHR/JSONP 通用）</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>retryCount</td>
+                                                    <td>3</td>
+                                                    <td>失败重试次数，仅对幂等方法（GET/HEAD/OPTIONS/PUT/DELETE）生效，POST/PATCH 不重试</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>retryDelay</td>
+                                                    <td>1000</td>
+                                                    <td>重试基础延迟(ms)，指数退避，上限8000</td>
                                                 </tr>
                                                 <tr>
                                                     <td>jsonp</td>

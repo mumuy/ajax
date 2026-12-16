@@ -7,9 +7,18 @@ import doRequest from './doRequest.js';
 import CustomEventSource from './CustomEventSource.js';
 
 
-// 判断错误是否值得重试（4xx 等业务错误不重试，网络错误/超时/5xx 重试）
-function shouldRetry(error){
+// 可自动重试的幂等方法（POST/PATCH 等非幂等请求失败不重试）
+const retryableMethods = ['GET','HEAD','OPTIONS','PUT','DELETE'];
+
+// 判断错误是否值得重试（已取消、非幂等方法、4xx 业务错误不重试，网络错误/超时/5xx 重试）
+function shouldRetry(config,error){
     if(!error){
+        return false;
+    }
+    if(config.signal&&config.signal.aborted){
+        return false;
+    }
+    if(!retryableMethods.includes(config.method)){
         return false;
     }
     if(typeof error.status === 'number'){
@@ -67,7 +76,7 @@ class Ajax {
         taskChain.push(...[
             response=>response,
             function(error){
-                if(config&&config.retryCount>0&&shouldRetry(error)){
+                if(config&&config.retryCount>0&&shouldRetry(config,error)){
                     config.retryCount--;
                     const delay = config.retryDelay||0;
                     config.retryDelay = Math.min(delay*2,8000);   // 指数退避

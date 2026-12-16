@@ -37,26 +37,35 @@ export default async function(config){
         if(timedOut){
             throw new Error('timeout');
         }
+        if(config.signal&&config.signal.aborted){
+            throw new Error('abort');
+        }
         throw error;
     }
     clearTimeout(hander);
     if(!response.ok){
         const error = new Error('HTTP '+response.status+' '+response.statusText);
         error.status = response.status;
+        error.response = {status:response.status,statusText:response.statusText,headers:Object.fromEntries(response.headers),config};
         throw error;
-    }
-    if(response.status === 204){
-        return null;
     }
     if(config.responseType=='stream'){
         return response.body;
-    }else if(config.responseType=='json'&&response.json){
-        return response.json();
-    }else if(config.responseType=='text'&&response.text){
-        return response.text();
-    }else if(config.responseType=='xml'&&response.text){
-        return response.text().then(toXML);
-    }else{
-        return response.blob();
     }
+    let data = null;
+    if(response.status !== 204){
+        if(config.responseType=='json'&&response.json){
+            data = await response.json();
+        }else if(config.responseType=='text'&&response.text){
+            data = await response.text();
+        }else if(config.responseType=='xml'&&response.text){
+            data = await response.text().then(toXML);
+        }else{
+            data = await response.blob();
+        }
+    }
+    if(config.withResponse){
+        return {data,status:response.status,statusText:response.statusText,headers:Object.fromEntries(response.headers),config};
+    }
+    return data;
 }
