@@ -8,17 +8,31 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  # 不取消正在进行的发布，避免 Release 附件停在半更新状态
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
-      - run: npm install --legacy-peer-deps
-      - run: npm run build
-      - name: 上传 dist 到 Release
+          # Babel 8 要求 Node ^22.18 || >=24.11
+          node-version: 24
+      - name: Install dependencies
+        # @rollup/plugin-babel 的 peer 仍声明 @babel/core ^7，与本仓库的 Babel 8 冲突
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Build dist
+        run: npm run build
+      - name: Upload dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: Upload dist to Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
