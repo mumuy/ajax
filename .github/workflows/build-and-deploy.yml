@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: release
-  # 不取消正在进行的发布，避免 Release 附件停在半更新状态
+  group: pages
+  # 不取消正在进行的部署，避免线上站点停在半完成状态
   cancel-in-progress: false
 
 jobs:
@@ -32,12 +34,23 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Upload dist to Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Assemble site
+        # dist 不提交到仓库，站点根目录在这里组装后交给 Pages
         run: |
-          gh release create dist \
-            --title "dist (自动构建)" \
-            --notes "由 GitHub Actions 在 main 推送后自动构建，非正式发布版本。" \
-            --prerelease || true
-          gh release upload dist dist/ajax.min.js dist/ajax.min.mjs --clobber
+          mkdir -p _site
+          cp -r index.html static dist _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
