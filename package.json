@@ -46,7 +46,8 @@
     },
     "scripts": {
         "build": "rollup -c",
-        "watch": "rollup -wc"
+        "watch": "rollup -wc",
+        "prepack": "npm run build"
     },
     "homepage": "https://passer-by.com/ajax/",
     "directories": {}

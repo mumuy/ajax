@@ -118,3 +118,11 @@ ajax({
     </tr>
 </tbody>
 </table>
+
+### 构建说明
+`dist` 目录由 GitHub Actions 在 main 分支推送后自动构建并回写仓库，本地提交无需携带 dist 改动。本地调试请执行：
+
+```shell
+npm install
+npm run build
+```
