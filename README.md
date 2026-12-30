@@ -120,11 +120,11 @@ ajax({
 </table>
 
 ### 构建说明
-`dist` 目录不纳入版本库，由 GitHub Actions 在 main 分支推送后自动构建，并上传为固定 tag `dist` 的 Release 附件：
+`dist` 目录不纳入版本库，由 GitHub Actions 在 main 分支推送后自动构建并部署到 GitHub Pages（自定义域名 passer-by.com）：
 
 ```
-https://github.com/mumuy/ajax/releases/download/dist/ajax.min.js
-https://github.com/mumuy/ajax/releases/download/dist/ajax.min.mjs
+https://passer-by.com/ajax/dist/ajax.min.js
+https://passer-by.com/ajax/dist/ajax.min.mjs
 ```
 
 npm 发布由 `prepack` 自动构建，不受影响。本地调试请执行：
